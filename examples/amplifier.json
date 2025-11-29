@@ -1,0 +1,66 @@
+{
+  "job_id": "job_amplifier_001",
+  "job_name": "Operational Amplifier Full Characterization",
+  "user_id": "user_alice",
+  "schematic": "designs/opamp/amplifier.sch",
+  
+  "corners": [
+    "TT",
+    "SS", 
+    "FF",
+    "SF",
+    "FS"
+  ],
+  
+  "temperatures": [-40, 27, 85, 125],
+  
+  "voltages": [1.62, 1.8, 1.98],
+  
+  "analyses": [
+    {
+      "type": "DC_SWEEP",
+      "description": "DC Transfer Curve",
+      "parameters": {
+        "sweep_variable": "VIN",
+        "start": 0.0,
+        "stop": 1.8,
+        "step": 0.01
+      }
+    },
+    {
+      "type": "AC_ANALYSIS",
+      "description": "Frequency Response",
+      "parameters": {
+        "start_freq": "1",
+        "stop_freq": "10G",
+        "points_per_decade": 100
+      }
+    },
+    {
+      "type": "TRAN",
+      "description": "Transient Response",
+      "parameters": {
+        "stop_time": "10u",
+        "step_time": "10p"
+      }
+    }
+  ],
+  
+  "metrics_to_extract": [
+    "dc_gain",
+    "bandwidth",
+    "phase_margin",
+    "gain_margin",
+    "power_consumption",
+    "slew_rate",
+    "settling_time",
+    "output_swing"
+  ],
+  
+  "specifications": {
+    "dc_gain_min": 60,
+    "bandwidth_min": "1M",
+    "phase_margin_min": 60,
+    "power_max": "5m"
+  }
+}

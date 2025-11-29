@@ -1,0 +1,110 @@
+syntax = "proto3";
+
+package simulation;
+
+// 仿真控制服务
+service SimulationControl {
+    // 启动仿真任务
+    rpc Start(StartRequest) returns (StartResponse);
+    
+    // 停止仿真任务
+    rpc Stop(StopRequest) returns (StopResponse);
+    
+    // 查询任务状态
+    rpc Status(StatusRequest) returns (StatusResponse);
+    
+    // 流式获取状态更新
+    rpc StreamStatus(StatusRequest) returns (stream StatusUpdate);
+    
+    // 获取任务列表
+    rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+}
+
+// 启动请求
+message StartRequest {
+    string job_id = 1;
+    string job_name = 2;
+    map<string, string> parameters = 3;  // 仿真参数
+    string config_file = 4;  // 配置文件路径
+}
+
+// 启动响应
+message StartResponse {
+    bool success = 1;
+    string message = 2;
+    string job_id = 3;
+}
+
+// 停止请求
+message StopRequest {
+    string job_id = 1;
+    bool force = 2;  // 强制停止
+}
+
+// 停止响应
+message StopResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+// 状态请求
+message StatusRequest {
+    string job_id = 1;
+}
+
+// 状态响应
+message StatusResponse {
+    string job_id = 1;
+    JobState state = 2;
+    int32 progress = 3;  // 0-100
+    string details = 4;
+    int32 total_tasks = 5;
+    int32 completed_tasks = 6;
+    int32 failed_tasks = 7;
+    int64 start_time = 8;
+    int64 estimated_completion_time = 9;
+}
+
+// 状态更新（流式）
+message StatusUpdate {
+    string job_id = 1;
+    JobState state = 2;
+    int32 progress = 3;
+    string message = 4;
+    int64 timestamp = 5;
+}
+
+// 任务列表请求
+message ListJobsRequest {
+    string user_id = 1;
+    JobState filter_state = 2;  // 可选过滤
+    int32 limit = 3;
+    int32 offset = 4;
+}
+
+// 任务列表响应
+message ListJobsResponse {
+    repeated JobInfo jobs = 1;
+    int32 total_count = 2;
+}
+
+// 任务信息
+message JobInfo {
+    string job_id = 1;
+    string job_name = 2;
+    JobState state = 3;
+    int64 submit_time = 4;
+    int64 start_time = 5;
+    int64 end_time = 6;
+    string user_id = 7;
+}
+
+// 任务状态枚举
+enum JobState {
+    PENDING = 0;      // 等待中
+    RUNNING = 1;      // 运行中
+    COMPLETED = 2;    // 已完成
+    FAILED = 3;       // 失败
+    STOPPED = 4;      // 已停止
+    CANCELLED = 5;    // 已取消
+}
