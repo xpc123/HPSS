@@ -4,107 +4,142 @@ package simulation;
 
 // 仿真控制服务
 service SimulationControl {
-    // 启动仿真任务
-    rpc Start(StartRequest) returns (StartResponse);
+    // 提交仿真任务
+    rpc SubmitJo    bool success = 1;
+    repeated JobInfoProto jobs = 2;
+    int32 total_count = 3;
+}
+
+// ============ System Status ============
+message GetSystemStatusRequest {
+}
+
+message GetSystemStatusResponse {
+    bool success = 1;
+    int32 netlist_queue_size = 2;
+    int32 simulation_queue_size = 3;
+    int32 running_jobs = 4;
+    int32 running_tasks = 5;
+    double system_load = 6;
+}
+returns (SubmitJobResponse);
     
-    // 停止仿真任务
-    rpc Stop(StopRequest) returns (StopResponse);
+    // 取消仿真任务
+    rpc CancelJob(CancelJobRequest) returns (CancelJobResponse);
     
     // 查询任务状态
-    rpc Status(StatusRequest) returns (StatusResponse);
+    rpc GetJobStatus(GetJobStatusRequest) returns (GetJobStatusResponse);
     
-    // 流式获取状态更新
-    rpc StreamStatus(StatusRequest) returns (stream StatusUpdate);
+    // 查询任务结果
+    rpc GetJobResults(GetJobResultsRequest) returns (GetJobResultsResponse);
     
-    // 获取任务列表
+    // 列出用户的所有任务
     rpc ListJobs(ListJobsRequest) returns (ListJobsResponse);
+    
+    // 获取系统状态
+    rpc GetSystemStatus(GetSystemStatusRequest) returns (GetSystemStatusResponse);
 }
 
-// 启动请求
-message StartRequest {
+// ============ Submit Job ============
+message SubmitJobRequest {
+    string job_name = 1;
+    string user_id = 2;
+    string schematic = 3;
+    repeated string corners = 4;        // TT, SS, FF, SF, FS
+    repeated double temperatures = 5;
+    repeated double voltages = 6;
+    repeated string analyses = 7;       // DC_SWEEP, AC_ANALYSIS, TRAN, etc.
+}
+
+message SubmitJobResponse {
+    bool success = 1;
+    string job_id = 2;
+    string message = 3;
+}
+
+// ============ Cancel Job ============
+message CancelJobRequest {
     string job_id = 1;
-    string job_name = 2;
-    map<string, string> parameters = 3;  // 仿真参数
-    string config_file = 4;  // 配置文件路径
 }
 
-// 启动响应
-message StartResponse {
+message CancelJobResponse {
     bool success = 1;
     string message = 2;
-    string job_id = 3;
 }
 
-// 停止请求
-message StopRequest {
+// ============ Get Job Status ============
+message GetJobStatusRequest {
     string job_id = 1;
-    bool force = 2;  // 强制停止
 }
 
-// 停止响应
-message StopResponse {
+message GetJobStatusResponse {
     bool success = 1;
-    string message = 2;
+    string job_id = 2;
+    string job_name = 3;
+    string status = 4;          // PENDING, RUNNING, COMPLETED, FAILED
+    int64 submit_time = 5;
+    int64 start_time = 6;
+    int64 end_time = 7;
+    int32 total_tasks = 8;
+    int32 completed_tasks = 9;
+    int32 failed_tasks = 10;
+    double progress = 11;       // 0.0 - 1.0
 }
 
-// 状态请求
-message StatusRequest {
+// ============ Get Job Results ============
+message GetJobResultsRequest {
     string job_id = 1;
 }
 
-// 状态响应
-message StatusResponse {
-    string job_id = 1;
-    JobState state = 2;
-    int32 progress = 3;  // 0-100
-    string details = 4;
-    int32 total_tasks = 5;
-    int32 completed_tasks = 6;
-    int32 failed_tasks = 7;
-    int64 start_time = 8;
-    int64 estimated_completion_time = 9;
+message SimulationResultProto {
+    string task_id = 1;
+    bool success = 2;
+    map<string, double> metrics = 3;
+    string error_message = 4;
+    double execution_time = 5;
 }
 
-// 状态更新（流式）
-message StatusUpdate {
-    string job_id = 1;
-    JobState state = 2;
-    int32 progress = 3;
-    string message = 4;
-    int64 timestamp = 5;
+message GetJobResultsResponse {
+    bool success = 1;
+    string job_id = 2;
+    repeated SimulationResultProto results = 3;
 }
 
-// 任务列表请求
+// ============ List Jobs ============
 message ListJobsRequest {
     string user_id = 1;
-    JobState filter_state = 2;  // 可选过滤
+    string status = 2;          // 可选过滤条件
     int32 limit = 3;
     int32 offset = 4;
 }
 
-// 任务列表响应
-message ListJobsResponse {
-    repeated JobInfo jobs = 1;
-    int32 total_count = 2;
-}
-
-// 任务信息
-message JobInfo {
+message JobInfoProto {
     string job_id = 1;
     string job_name = 2;
-    JobState state = 3;
-    int64 submit_time = 4;
-    int64 start_time = 5;
-    int64 end_time = 6;
-    string user_id = 7;
+    string user_id = 3;
+    string status = 4;
+    int64 submit_time = 5;
+    int64 start_time = 6;
+    int64 end_time = 7;
 }
 
-// 任务状态枚举
-enum JobState {
-    PENDING = 0;      // 等待中
-    RUNNING = 1;      // 运行中
-    COMPLETED = 2;    // 已完成
-    FAILED = 3;       // 失败
+message ListJobsResponse {
+    bool success = 1;
+    repeated JobInfoProto jobs = 2;
+    int32 total_count = 3;
+}
+
+// ============ System Status ============
+message GetSystemStatusRequest {
+}
+
+message GetSystemStatusResponse {
+    bool success = 1;
+    int32 netlist_queue_size = 2;
+    int32 simulation_queue_size = 3;
+    int32 running_jobs = 4;
+    int32 running_tasks = 5;
+    double system_load = 6;
     STOPPED = 4;      // 已停止
     CANCELLED = 5;    // 已取消
 }

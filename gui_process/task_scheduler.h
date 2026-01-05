@@ -74,6 +74,11 @@ public:
      * @param intervalMs 间隔（毫秒）
      */
     void setScheduleInterval(int intervalMs);
+    
+    /**
+     * @brief 获取数据库客户端（供gRPC服务使用）
+     */
+    std::shared_ptr<DatabaseClient> getDatabase() const { return db_; }
 
 private:
     // DAG管理器

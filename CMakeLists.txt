@@ -50,10 +50,39 @@ set(PROTO_FILES
 )
 
 # 生成gRPC代码
+set(PROTO_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+file(MAKE_DIRECTORY ${PROTO_GENERATED_DIR})
+
 protobuf_generate_cpp(PROTO_SRCS PROTO_HDRS ${PROTO_FILES})
+set_source_files_properties(${PROTO_SRCS} ${PROTO_HDRS} PROPERTIES GENERATED TRUE)
+
 if(gRPC_FOUND)
-    grpc_generate_cpp(GRPC_SRCS GRPC_HDRS ${PROTO_PATH} ${PROTO_FILES})
+    set(GRPC_CPP_PLUGIN_EXECUTABLE $<TARGET_FILE:gRPC::grpc_cpp_plugin>)
+    
+    foreach(PROTO_FILE ${PROTO_FILES})
+        get_filename_component(PROTO_NAME ${PROTO_FILE} NAME_WE)
+        
+        set(GRPC_SRC "${CMAKE_CURRENT_BINARY_DIR}/${PROTO_NAME}.grpc.pb.cc")
+        set(GRPC_HDR "${CMAKE_CURRENT_BINARY_DIR}/${PROTO_NAME}.grpc.pb.h")
+        
+        add_custom_command(
+            OUTPUT ${GRPC_SRC} ${GRPC_HDR}
+            COMMAND ${PROTOBUF_PROTOC_EXECUTABLE}
+            ARGS --grpc_out=${CMAKE_CURRENT_BINARY_DIR}
+                 --cpp_out=${CMAKE_CURRENT_BINARY_DIR}
+                 --plugin=protoc-gen-grpc=${GRPC_CPP_PLUGIN_EXECUTABLE}
+                 -I${PROTO_PATH}
+                 ${PROTO_FILE}
+            DEPENDS ${PROTO_FILE}
+            COMMENT "Generating gRPC code for ${PROTO_NAME}"
+        )
+        
+        list(APPEND GRPC_SRCS ${GRPC_SRC})
+        list(APPEND GRPC_HDRS ${GRPC_HDR})
+    endforeach()
 endif()
+
+include_directories(${CMAKE_CURRENT_BINARY_DIR})
 
 add_library(proto_lib STATIC
     ${PROTO_SRCS}
@@ -112,22 +141,14 @@ target_link_libraries(simulation_worker
 
 # ==================== Client工具 ====================
 if(gRPC_FOUND)
-    add_executable(submit_job
-        client/submit_job.cpp
+    add_executable(sim_cli
+        client/sim_cli.cpp
     )
     
-    target_link_libraries(submit_job
-        common
+    target_link_libraries(sim_cli
         proto_lib
-    )
-    
-    add_executable(check_status
-        client/check_status.cpp
-    )
-    
-    target_link_libraries(check_status
-        common
-        proto_lib
+        gRPC::grpc++
+        ${PROTOBUF_LIBRARIES}
     )
 endif()
 
